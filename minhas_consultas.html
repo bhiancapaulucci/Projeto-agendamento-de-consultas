@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" type="image/png" href="icone.png"> <!-- FAVICON AQUI -->
+  <title>Minhas Consultas — Saúde Fácil+</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    /* Fundo verde igual ao solicitado anteriormente */
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #004d40, #00796b);
+      margin: 0;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <h1 class="brand">Saúde Fácil<span>+</span></h1>
+      <h2 style="text-align:center;">Minhas Consultas</h2>
+
+      <ul id="appt-list" style="margin-top:1rem; list-style:none; padding:0;"></ul>
+
+      <div style="text-align:center; margin-top:1rem;">
+        <button class="btn ghost" onclick="window.location.href='menu.html'">Voltar</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const DB_APPTS_KEY = "agendamento_appts_v1";
+    const DB_USERS_KEY = "agendamento_users_v1";
+  
+    function loadAppts() {
+      return JSON.parse(localStorage.getItem(DB_APPTS_KEY) || "[]");
+    }
+  
+    function loadUsers() {
+      return JSON.parse(localStorage.getItem(DB_USERS_KEY) || "[]");
+    }
+  
+    // Usuário logado
+    const loggedUser = JSON.parse(localStorage.getItem("loggedUser") || "{}");
+  
+    const list = document.getElementById("appt-list");
+  
+    function renderList() {
+      const appts = loadAppts().filter(a => a.userId === loggedUser.id); // FILTRA PELO PACIENTE
+      const users = loadUsers();
+  
+      list.innerHTML = "";
+  
+      if (appts.length === 0) {
+        list.innerHTML = "<li style='text-align:center; color:#757575;'>Nenhuma consulta agendada.</li>";
+        return;
+      }
+  
+      appts.forEach(a => {
+        const doc = users.find(u => u.id === a.doctorId); // PEGA NOME DO MÉDICO DINÂMICO
+  
+        const li = document.createElement("li");
+        li.style.marginBottom = "1rem";
+        li.style.border = "1px solid #cfd8dc";
+        li.style.borderRadius = "8px";
+        li.style.padding = "1rem";
+        li.style.background = "#f1f8e9";
+        li.style.boxShadow = "0 2px 6px rgba(0,0,0,0.05)";
+  
+        li.innerHTML = `
+        <div style="margin-bottom:0.8rem; font-size:1.05rem; text-align:left; line-height:1.6;">
+          <strong>Médico:</strong> ${doc ? doc.name : "Médico não encontrado"}<br>
+          <strong>Data:</strong> ${a.date.split('-').reverse().join('/')}<br>
+          <strong>Horário:</strong> ${a.time}<br>
+          <strong>Motivo:</strong> <span style="color:#000;">${a.reason || "Não informado"}</span>
+        </div>
+
+        <button class="btn danger cancel-btn" data-id="${a.id}">Cancelar</button>
+      `;
+
+
+
+  
+        list.appendChild(li);
+      });
+  
+      // Botão de cancelar
+      document.querySelectorAll(".cancel-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id;
+          if (confirm("Deseja realmente cancelar esta consulta?")) {
+            let appts = loadAppts();
+            appts = appts.filter(a => a.id !== id);
+            localStorage.setItem(DB_APPTS_KEY, JSON.stringify(appts));
+            renderList();
+            alert("Consulta cancelada com sucesso!");
+          }
+        });
+      });
+    }
+  
+    renderList();
+  </script>  
+</body>
+</html>

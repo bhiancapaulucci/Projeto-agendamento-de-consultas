@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agendar Consulta — Saúde Fácil+</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #004d40, #00796b);
+      color: #004d40;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 2rem;
+      max-width: 450px;
+      width: 100%;
+      box-shadow: 0 4px 25px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+
+    h1.brand {
+      color: #00695c;
+      margin-bottom: 0.5rem;
+    }
+
+    h1.brand span {
+      color: #00bfa5;
+    }
+
+    h2 {
+      color: #004d40;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      margin-top: 1rem;
+      text-align: left;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.6rem;
+      border-radius: 8px;
+      border: 1px solid #b2dfdb;
+      margin-top: 0.3rem;
+      background-color: #f9f9f9;
+      color: #004d40;
+      font-weight: 500;
+    }
+
+    .error {
+      color: #d32f2f;
+      font-size: 0.85rem;
+      margin-top: 0.25rem;
+      display: none;
+    }
+
+    #times-container {
+      margin-top: 1.5rem;
+    }
+
+    .period-title {
+      margin-top: 1.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      color: #00796b;
+    }
+
+    .time-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-top: 0.5rem;
+    }
+
+    .time-btn {
+      padding: 0.6rem 1rem;
+      border: 1px solid #80cbc4;
+      border-radius: 8px;
+      background-color: #e0f2f1;
+      color: #004d40;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background-color 0.18s ease, transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .time-btn:hover:not(:disabled) {
+      background-color: #c0e6dd;
+    }
+
+    .time-btn.selected {
+      background-color: #00322a;
+      color: #ffffff;
+      transform: scale(1.06);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+      border-color: #001f18;
+    }
+
+    .time-btn:disabled {
+      background-color: #b0bec5;
+      color: #555;
+      border-color: #90a4ae;
+      cursor: not-allowed;
+      opacity: 0.7;
+      text-decoration: line-through;
+    }
+
+    #summary {
+      display: none;
+      background: #e0f2f1;
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 1.5rem;
+      color: #004d40;
+      border: 1px solid #80cbc4;
+      text-align: left;
+    }
+
+    .btn {
+      padding: 0.9rem 2rem;
+      border-radius: 10px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .btn.primary {
+      background-color: #1f8e84;
+      color: #fff;
+    }
+
+    .btn.primary:hover {
+      background-color: #166f66;
+      transform: translateY(-2px);
+    }
+
+    .btn.ghost {
+      background-color: transparent;
+      border: 2px solid #004d40;
+      color: #004d40;
+    }
+
+    .btn.ghost:hover {
+      background-color: rgba(0, 77, 64, 0.1);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <h1 class="brand">Saúde Fácil<span>+</span></h1>
+      <h2>Agendar Consulta</h2>
+
+      <form id="agendarForm" novalidate>
+        <label>Profissional
+          <select id="doctorSelect">
+            <option value="">Selecione um médico</option>
+          </select>
+          
+        </label>
+          <div id="crm-info" style="margin-top: 0.3rem; font-weight: 600; color: #00695c;"></div>
+
+        <label>Data
+          <input type="date" id="date-input" required />
+        </label>
+
+        <label>Motivo
+          <input type="text" id="reason" required />
+          <div id="reasonError" class="error">Por favor, informe o motivo da consulta.</div>
+        </label>
+
+        <div id="times-container"></div>
+        <div id="summary"></div>
+
+        <button id="book-btn" type="button" class="btn primary" disabled>Agendar</button>
+        <button class="btn ghost" type="button" onclick="window.location.href='menu.html'">Voltar</button>
+      </form>
+    </div>
+  </main>
+        
+  <script>
+    const DB_APPTS_KEY = "agendamento_appts_v1";
+    const DB_USERS_KEY = "agendamento_users_v1";
+  
+    const doctorSelect = document.getElementById("doctorSelect");
+    const crmInfo = document.getElementById("crm-info");
+  
+    function loadDoctors() {
+      const users = JSON.parse(localStorage.getItem(DB_USERS_KEY) || "[]");
+      return users.filter(u => u.role === "medico");
+    }
+  
+    function renderDoctors() {
+      const doctors = loadDoctors();
+      doctorSelect.innerHTML = `<option value="">Selecione um médico</option>`;
+  
+      doctors.forEach(doc => {
+        const opt = document.createElement("option");
+        opt.value = doc.id;
+        opt.textContent = `${doc.name} — ${doc.especialidade}`;
+        doctorSelect.appendChild(opt);
+      });
+    }
+  
+    doctorSelect.addEventListener("change", () => {
+      const doctors = loadDoctors();
+      const doc = doctors.find(d => d.id === doctorSelect.value);
+  
+      crmInfo.textContent = doc
+        ? `${doc.especialidade} — CRM ${doc.crm || "N/D"}`
+        : "";
+  
+      renderSlots();
+      validateForm();
+    });
+  
+    renderDoctors();
+  
+    const timesContainer = document.getElementById("times-container");
+    const bookBtn = document.getElementById("book-btn");
+    const dateInput = document.getElementById("date-input");
+    const reasonInput = document.getElementById("reason");
+    const reasonError = document.getElementById("reasonError");
+  
+    function loadAppts() {
+      return JSON.parse(localStorage.getItem(DB_APPTS_KEY) || "[]");
+    }
+    function saveAppts(appts) {
+      localStorage.setItem(DB_APPTS_KEY, JSON.stringify(appts));
+    }
+  
+    function generateSlots() {
+      const morning = [];
+      const afternoon = [];
+  
+      for (let h = 9; h < 12; h++) {
+        morning.push(`${String(h).padStart(2, '0')}:00`);
+        morning.push(`${String(h).padStart(2, '0')}:30`);
+      }
+  
+      afternoon.push("13:30");
+  
+      for (let h = 14; h < 16; h++) {
+        afternoon.push(`${String(h).padStart(2, '0')}:00`);
+        afternoon.push(`${String(h).padStart(2, '0')}:30`);
+      }
+  
+      afternoon.push("16:00");
+  
+      return { morning, afternoon };
+    }
+  
+    dateInput.addEventListener("change", renderSlots);
+  
+    function renderSlots() {
+      const date = dateInput.value;
+      const doctor = doctorSelect.value;
+  
+      timesContainer.innerHTML = "";
+      bookBtn.disabled = true;
+  
+      if (!date || !doctor) return;
+  
+      const appts = loadAppts().filter(a => a.date === date && a.doctorId === doctor);
+      const { morning, afternoon } = generateSlots();
+  
+      const createPeriod = (title, slots) => {
+        const titleEl = document.createElement("div");
+        titleEl.className = "period-title";
+        titleEl.textContent = title;
+  
+        const group = document.createElement("div");
+        group.className = "time-group";
+  
+        slots.forEach(s => {
+          const taken = appts.some(a => a.time === s);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "time-btn";
+          btn.textContent = s;
+  
+          if (taken) btn.disabled = true;
+  
+          btn.addEventListener("click", () => {
+            if (btn.disabled) return;
+            document.querySelectorAll(".time-btn").forEach(b => b.classList.remove("selected"));
+            btn.classList.add("selected");
+            validateForm();
+          });
+  
+          group.appendChild(btn);
+        });
+  
+        timesContainer.appendChild(titleEl);
+        timesContainer.appendChild(group);
+      };
+  
+      createPeriod(" Manhã (09h às 11h30)", morning);
+      createPeriod(" Tarde (13h30 às 16h00)", afternoon);
+    }
+  
+    function validateForm() {
+      const date = dateInput.value;
+      const doctor = doctorSelect.value;
+      const reason = reasonInput.value.trim();
+      const selected = document.querySelector(".time-btn.selected");
+  
+      const isValid = date && doctor && reason && selected;
+      reasonError.style.display = reason ? "none" : "block";
+      bookBtn.disabled = !isValid;
+    }
+  
+    [dateInput, doctorSelect, reasonInput].forEach(el =>
+      el.addEventListener("input", validateForm)
+    );
+  
+    const loggedUser = JSON.parse(localStorage.getItem("loggedUser") || "{}");
+  
+    bookBtn.addEventListener("click", () => {
+      if (!reasonInput.value.trim()) {
+        reasonError.style.display = "block";
+        return;
+      }
+  
+      const date = dateInput.value;
+      const selected = document.querySelector(".time-btn.selected");
+      const time = selected.textContent;
+      const doctorId = doctorSelect.value;
+      const reason = reasonInput.value.trim();
+  
+      const appts = loadAppts();
+  
+      if (appts.find(a => a.date === date && a.time === time && a.doctorId === doctorId)) {
+        alert("Horário já reservado!");
+        return;
+      }
+  
+      // ✔ corrigido: salvando também patientName
+      const patientName = loggedUser.name || "Paciente";
+  
+      const appt = {
+        id: "a" + Date.now(),
+        userId: loggedUser.id,
+        patientName: patientName,   // 👈 AGORA VAI!
+        doctorId,
+        date,
+        time,
+        reason
+      };
+  
+      appts.push(appt);
+      saveAppts(appts);
+  
+      alert("Consulta agendada com sucesso!");
+  
+      dateInput.value = "";
+      reasonInput.value = "";
+      timesContainer.innerHTML = "";
+      bookBtn.disabled = true;
+    });
+  </script>  
+</body>
+</html>

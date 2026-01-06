@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agendamento de Consultas</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #004d40, #00796b);
+    }
+
+    .forgot-link {
+      font-size: 0.9rem;
+      color: #004d40;
+      margin-top: -10px;
+      margin-bottom: 10px;
+      text-decoration: underline;
+      cursor: pointer;
+      display: block;
+      text-align: right;
+    }
+
+    .forgot-link:hover {
+      color: #00796b;
+    }
+
+    label span {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="card" id="auth-card">
+      <h1 class="brand">Saúde Fácil<span>+</span></h1>
+
+      <form id="login-form" class="form active">
+
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <h2 style="margin:0;">Entrar</h2>
+          <span id="login-error" style="color:red; font-size:13px;"></span>
+        </div>
+
+        <!-- tipo de conta -->
+        <label>
+          <span>Entrar como</span>
+          <select id="login-role">
+            <option value="paciente">Paciente</option>
+            <option value="medico">Médico</option>
+          </select>
+        </label>
+
+        <!-- CPF ou CRM -->
+        <label id="label-doc">
+          <span>CPF</span>
+          <input type="text" id="login-doc" required maxlength="14" />
+        </label>
+
+        <label>
+          <span>Senha</span>
+          <input type="password" id="login-pass" required minlength="6" />
+        </label>
+
+        <!-- 🔗 LINK ESQUECEU A SENHA -->
+        <a class="forgot-link" href="esqueceu_senha.html">Esqueceu a senha?</a>
+
+        <button type="submit" class="btn primary">Entrar</button>
+
+        <button type="button" class="btn ghost" onclick="window.location.href='cadastro.html'">
+          Cadastrar-se
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const roleSelect = document.getElementById("login-role");
+    const docLabelSpan = document.querySelector("#label-doc span");
+    const docInput = document.getElementById("login-doc");
+
+    // Troca entre CPF e CRM
+    roleSelect.addEventListener("change", () => {
+      if (roleSelect.value === "medico") {
+        docLabelSpan.textContent = "CRM";
+        docInput.value = "";
+        docInput.maxLength = 10;
+      } else {
+        docLabelSpan.textContent = "CPF";
+        docInput.value = "";
+        docInput.maxLength = 14;
+      }
+    });
+
+    // Máscara CPF apenas paciente
+    docInput.addEventListener("input", () => {
+      if (roleSelect.value === "medico") return;
+
+      let v = docInput.value.replace(/\D/g, "");
+
+      if (v.length > 3 && v.length <= 6)
+        v = v.replace(/(\d{3})(\d+)/, "$1.$2");
+      else if (v.length > 6 && v.length <= 9)
+        v = v.replace(/(\d{3})(\d{3})(\d+)/, "$1.$2.$3");
+      else if (v.length > 9)
+        v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, "$1.$2.$3-$4");
+
+      docInput.value = v;
+    });
+
+    // Banco local
+    const DB_USERS_KEY = "agendamento_users_v1";
+
+    function loadUsers() {
+      return JSON.parse(localStorage.getItem(DB_USERS_KEY) || "[]");
+    }
+
+    function hashPass(p) {
+      return btoa(p.split('').reverse().join(''));
+    }
+
+    // Login
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const role = roleSelect.value;
+      const docValue = docInput.value.trim();
+      const pass = document.getElementById("login-pass").value;
+
+      const users = loadUsers();
+      document.getElementById("login-error").textContent = "";
+
+      const user = users.find(u =>
+        u.role === role &&
+        (role === "paciente" ? u.cpf === docValue : u.crm === docValue)
+      );
+
+      if (!user) {
+        document.getElementById("login-error").textContent = "Documento não encontrado";
+        return;
+      }
+
+      if (user.pass !== hashPass(pass)) {
+        document.getElementById("login-error").textContent = "Senha incorreta";
+        return;
+      }
+
+      localStorage.setItem("loggedUser", JSON.stringify(user));
+
+      window.location.href = role === "medico"
+        ? "menu_medico.html"
+        : "menu.html";
+    });
+  </script>
+</body>
+</html>

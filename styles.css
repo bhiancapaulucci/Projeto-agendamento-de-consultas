@@ -1,0 +1,345 @@
+/* ===============================
+   Tema: Clínica+ — Agendamento
+   Estilo limpo, acessível e moderno
+   =============================== */
+
+/* ----- RESET BÁSICO ----- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", Arial, sans-serif;
+}
+
+html, body {
+  height: 100%;
+  background-color: #f7fbfb;
+  color: #1a1a1a;
+}
+
+/* ----- CONTAINER PRINCIPAL ----- */
+.container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 1rem;
+}
+
+/* ----- CARD ----- */
+.card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  width: 100%;
+  max-width: 420px;
+  padding: 2.5rem;
+  transition: all 0.3s ease;
+}
+
+/* ----- LOGO / TÍTULO ----- */
+.brand {
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #00897b;
+  margin-bottom: 1rem;
+}
+.brand span {
+  color: #26a69a;
+}
+
+/* ----- FORMULÁRIOS ----- */
+.form {
+  display: none;
+  flex-direction: column;
+  gap: 1rem;
+}
+.form.active {
+  display: flex;
+}
+
+label {
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: #333;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+input, select {
+  padding: 0.75rem;
+  border: 1px solid #cfd8dc;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  transition: border-color 0.2s;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: #26a69a;
+  box-shadow: 0 0 0 2px rgba(38, 166, 154, 0.2);
+}
+
+/* ----------------------------------------------
+   ⬇️ ALTERAÇÃO PEDIDA — BOTÕES PACIENTE / MÉDICO
+   ---------------------------------------------- */
+.user-type-option {
+  padding: 1rem;
+  background: #ffffff;
+  border: 2px solid #00000033;   /* borda preta suave */
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+/* hover */
+.user-type-option:hover {
+  background: #f5f5f5;
+  border-color: #00000066;       /* borda levemente mais forte */
+}
+
+/* quando selecionado */
+.user-type-option.selected {
+  background: #ffffff;
+  border: 2px solid #000000;     /* Borda preta sólida */
+  box-shadow: 0 0 6px rgba(0,0,0,0.12);
+}
+/* ---------------------------------------------- */
+
+/* ----- BOTÕES ----- */
+.btn {
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  padding: 0.8rem;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.btn.primary {
+  background-color: #1f8e84;
+  color: white;
+}
+.btn.primary:hover {
+  background-color: #1f8e84;
+}
+
+.btn.ghost {
+  background-color: transparent;
+  border: 1.5px solid #1f8e84;
+  color: #26a69a;
+}
+.btn.ghost:hover {
+  background-color: #e0f2f1;
+}
+
+.btn.danger {
+  background-color: #ef5350;
+  color: white;
+}
+.btn.danger:hover {
+  background-color: #d32f2f;
+}
+
+.btn:disabled {
+  background-color: #cfd8dc;
+  color: #fff;
+  cursor: not-allowed;
+}
+
+/* ----- TEXTOS ----- */
+h2, h3 {
+  color: #004d40;
+  font-weight: 600;
+  text-align: center;
+}
+
+p.muted, small.muted {
+  color: #757575;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+a {
+  color: #1f8e84;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* ----- APP PRINCIPAL ----- */
+.app-header {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.app-header h2 {
+  font-size: 1.4rem;
+  color: #004d40;
+  margin: 0;
+}
+
+.app-header .muted {
+  color: #757575;
+  font-size: 0.95rem;
+  margin-bottom: 0.5rem;
+}
+
+.app-header .actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+/* ----- AGENDAMENTO ----- */
+#scheduler {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+#times-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+#times-container button {
+  padding: 0.5rem 1rem;
+  background: #e0f2f1;
+  border: 1px solid #b2dfdb;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+#times-container button:hover {
+  background-color: #b2dfdb;
+}
+
+.time-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 1.4rem;
+}
+
+.time-btn {
+  padding: 10px;
+  border-radius: 8px;
+  border: 2px solid #00796b;
+  background: #e0f7f5;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.time-btn:hover {
+  background: #b2ece7;
+}
+
+.time-btn.selected {
+  background: #00796b;
+  color: white;
+  border-color: #004d40;
+}
+
+.time-btn.disabled {
+  background: #cccccc;
+  color: #666;
+  cursor: not-allowed;
+  border-color: #999;
+}
+
+/* ----- LISTA DE CONSULTAS ----- */
+#appointments-list ul {
+  list-style: none;
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+#appointments-list li {
+  background-color: #f1f8e9;
+  padding: 1rem;
+  border-radius: 8px;
+  border-left: 4px solid #81c784;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* ----- MENSAGENS ----- */
+#message {
+  text-align: center;
+  font-weight: 500;
+  color: #00796b;
+  min-height: 1.2em;
+}
+
+/* ----- FOOTER ----- */
+.footer {
+  text-align: center;
+  margin-top: 2rem;
+  padding: 1rem;
+  font-size: 0.85rem;
+  color: #9e9e9e;
+}
+
+/* ----- RESPONSIVIDADE ----- */
+@media (max-width: 480px) {
+  .card {
+    padding: 1.8rem;
+  }
+
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+	/* Animação suave */
+.animated-btn {
+  transition: 0.2s ease-in-out;
+}
+
+/* Efeito de hover */
+.animated-btn:hover:not(:disabled) {
+  transform: scale(1.05);
+  background: #e0f2f1;
+}
+
+/* Selecionado com animação */
+.selected-animated {
+  background: #009688 !important;
+  color: white !important;
+  border-color: #00796b !important;
+  transform: scale(1.1);
+  box-shadow: 0 0 8px #00796b80;
+}
+.time-section {
+  margin-bottom: 18px;
+}
+
+.turn-title {
+  font-weight: 600;
+  margin: 0 0 8px 0;
+  color: #004d40;
+  font-size: 1.1rem;
+}
+}
+

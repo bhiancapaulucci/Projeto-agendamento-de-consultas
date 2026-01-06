@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Recuperar Senha — Saúde Fácil+</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #004d40, #00796b);
+    }
+
+    .info-text {
+      font-size: 0.9rem;
+      color: #004d40;
+      margin-bottom: 10px;
+    }
+
+    .small-btn {
+      margin-top: 5px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="card" id="auth-card">
+      <h1 class="brand">Saúde Fácil<span>+</span></h1>
+
+      <form id="recover-form" class="form active">
+        <h2>Recuperar Senha</h2>
+
+        <p class="info-text">Preencha os dados para redefinir sua senha.</p>
+
+        <!-- tipo de conta -->
+        <label>Conta
+          <select id="role">
+            <option value="paciente">Paciente</option>
+            <option value="medico">Médico</option>
+          </select>
+        </label>
+
+        <!-- CPF ou CRM -->
+        <label id="doc-label">CPF
+          <input type="text" id="doc" required maxlength="14">
+        </label>
+
+        <button type="button" id="send-code-btn" class="btn primary">Enviar Código</button>
+
+        <!-- campo de código -->
+        <div id="code-area" style="display:none;">
+          <label>Código recebido
+            <input type="text" id="code-input" maxlength="6">
+          </label>
+          <button type="button" id="validate-code-btn" class="btn primary small-btn">Validar Código</button>
+        </div>
+
+        <!-- nova senha -->
+        <div id="new-pass-area" style="display:none;">
+          <label>Nova senha
+            <input type="password" id="new-pass" minlength="6">
+          </label>
+          <button type="button" id="save-pass-btn" class="btn primary">Salvar Nova Senha</button>
+        </div>
+
+        <p id="recover-error" style="color:red; font-size:13px; margin-top:10px;"></p>
+        <p id="recover-success" style="color:green; font-size:13px; margin-top:10px;"></p>
+
+        <button type="button" class="btn ghost" onclick="window.location.href='index.html'">Voltar ao Login</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const role = document.getElementById("role");
+    const docLabel = document.getElementById("doc-label");
+    const doc = document.getElementById("doc");
+
+    const sendCodeBtn = document.getElementById("send-code-btn");
+    const codeArea = document.getElementById("code-area");
+    const validateCodeBtn = document.getElementById("validate-code-btn");
+    const codeInput = document.getElementById("code-input");
+
+    const newPassArea = document.getElementById("new-pass-area");
+    const savePassBtn = document.getElementById("save-pass-btn");
+    const newPass = document.getElementById("new-pass");
+
+    const errorMsg = document.getElementById("recover-error");
+    const successMsg = document.getElementById("recover-success");
+
+    const DB_USERS_KEY = "agendamento_users_v1";
+    function loadUsers() { return JSON.parse(localStorage.getItem(DB_USERS_KEY) || "[]"); }
+    function saveUsers(arr) { localStorage.setItem(DB_USERS_KEY, JSON.stringify(arr)); }
+    function hashPass(p) { return btoa(p.split('').reverse().join('')); }
+
+    let generatedCode = null;
+    let foundUser = null;
+
+    // Alterna CPF/CRM
+    role.addEventListener("change", () => {
+      if (role.value === "medico") {
+        docLabel.firstChild.textContent = "CRM";
+        doc.value = "";
+        doc.maxLength = 10;
+      } else {
+        docLabel.firstChild.textContent = "CPF";
+        doc.value = "";
+        doc.maxLength = 14;
+      }
+    });
+
+    // Máscara CPF
+    doc.addEventListener("input", () => {
+      if (role.value === "medico") return;
+
+      let v = doc.value.replace(/\D/g, "");
+      if (v.length > 3 && v.length <= 6) v = v.replace(/(\d{3})(\d+)/, "$1.$2");
+      else if (v.length > 6 && v.length <= 9) v = v.replace(/(\d{3})(\d{3})(\d+)/, "$1.$2.$3");
+      else if (v.length > 9) v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, "$1.$2.$3-$4");
+      doc.value = v;
+    });
+
+    // Enviar código
+    sendCodeBtn.addEventListener("click", () => {
+      errorMsg.textContent = "";
+      successMsg.textContent = "";
+
+      const users = loadUsers();
+      const value = doc.value.trim();
+
+      foundUser = users.find(u =>
+        u.role === role.value &&
+        (role.value === "paciente" ? u.cpf === value : u.crm === value)
+      );
+
+      if (!foundUser) {
+        errorMsg.textContent = "Usuário não encontrado.";
+        return;
+      }
+
+      generatedCode = String(Math.floor(Math.random() * 900000) + 100000);
+
+      successMsg.textContent = "Código enviado! (simulado): " + generatedCode;
+
+      codeArea.style.display = "block";
+    });
+
+    // Validar código
+    validateCodeBtn.addEventListener("click", () => {
+      if (codeInput.value === generatedCode) {
+        successMsg.textContent = "Código validado!";
+        newPassArea.style.display = "block";
+      } else {
+        errorMsg.textContent = "Código incorreto!";
+      }
+    });
+
+    // Salvar nova senha
+    savePassBtn.addEventListener("click", () => {
+      const users = loadUsers();
+
+      const target = users.find(u =>
+        u.role === foundUser.role &&
+        (foundUser.role === "paciente" ? u.cpf === foundUser.cpf : u.crm === foundUser.crm)
+      );
+
+      target.pass = hashPass(newPass.value);
+
+      saveUsers(users);
+
+      successMsg.textContent = "Senha redefinida com sucesso!";
+      errorMsg.textContent = "";
+
+      setTimeout(() => {
+        window.location.href = "index.html";
+      }, 1500);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cadastro — Saúde Fácil+</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { background: linear-gradient(135deg, #004d40, #00796b); }
+    #medico-area { display:none; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <h1 class="brand">Saúde Fácil<span>+</span></h1>
+
+      <form id="register-form" class="form active">
+        <h2 style="text-align:center; margin-bottom:1rem;">Criar Conta</h2>
+
+        <label>Tipo de conta
+          <select id="reg-role">
+            <option value="paciente">Paciente</option>
+            <option value="medico">Médico</option>
+          </select>
+        </label>
+
+        <label>Nome completo
+          <input type="text" id="reg-name" required />
+        </label>
+
+        <!-- CPF ou Documento Médico -->
+        <label id="label-doc">Documento
+          <input type="text" id="reg-doc" required maxlength="14" />
+        </label>
+        
+        <!-- CAMPOS EXCLUSIVOS PARA MÉDICO -->
+        <div id="medico-area">
+
+          <label>UF do Registro
+            <select id="reg-uf">
+              <option value="">Selecione</option>
+              <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option>
+              <option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option>
+              <option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option>
+              <option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option>
+              <option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option>
+              <option value="PR">PR</option><option value="PE">PE</option><option value="PI">PI</option>
+              <option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option>
+              <option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option>
+              <option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option>
+            </select>
+          </label>
+
+          <label style="margin-top: 1rem;">Especialidade do Médico
+            <input type="text" id="reg-esp" placeholder="Ex: Cardiologia" />
+          </label>
+
+        </div>
+
+        <label>Senha
+          <input type="password" id="reg-pass" minlength="6" required />
+        </label>
+
+        <label>Confirmar senha
+          <input type="password" id="reg-confirm" minlength="6" required />
+        </label>
+
+        <button type="submit" class="btn primary">Cadastrar</button>
+
+        <p class="muted">Já tem conta?
+          <a href="login.html">Entrar</a>
+        </p>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const DB_USERS_KEY = "agendamento_users_v1";
+    const saveUsers = u => localStorage.setItem(DB_USERS_KEY, JSON.stringify(u));
+    const loadUsers = () => JSON.parse(localStorage.getItem(DB_USERS_KEY) || "[]");
+    const hashPass = p => btoa(p.split('').reverse().join(''));
+
+    const roleSelect = document.getElementById("reg-role");
+    const docLabel = document.getElementById("label-doc");
+    const docInput = document.getElementById("reg-doc");
+    const medicoArea = document.getElementById("medico-area");
+
+    // Alterna CPF ↔ Documento Médico e exibe campos extras
+    roleSelect.addEventListener("change", () => {
+      if (roleSelect.value === "medico") {
+        docLabel.firstChild.textContent = "Documento Profissional";
+        medicoArea.style.display = "block";
+        docInput.value = "";
+        docInput.maxLength = 20;
+      } else {
+        docLabel.firstChild.textContent = "CPF";
+        medicoArea.style.display = "none";
+        docInput.value = "";
+        docInput.maxLength = 14;
+      }
+    });
+
+    // Máscara de CPF
+    docInput.addEventListener("input", () => {
+      if (roleSelect.value === "medico") return;
+
+      let v = docInput.value.replace(/\D/g, "");
+      if (v.length > 3 && v.length <= 6) v = v.replace(/(\d{3})(\d+)/, "$1.$2");
+      else if (v.length > 6 && v.length <= 9) v = v.replace(/(\d{3})(\d{3})(\d+)/, "$1.$2.$3");
+      else if (v.length > 9)
+        v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, "$1.$2.$3-$4");
+
+      docInput.value = v;
+    });
+
+    // envio do formulário
+    document.getElementById("register-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const role = roleSelect.value;
+      const name = document.getElementById("reg-name").value.trim();
+      const doc = docInput.value.trim();
+      const pass = document.getElementById("reg-pass").value;
+      const confirm = document.getElementById("reg-confirm").value;
+
+      const uf = document.getElementById("reg-uf").value;
+      const esp = document.getElementById("reg-esp").value.trim();
+
+      if (pass !== confirm) {
+        alert("As senhas não coincidem.");
+        return;
+      }
+
+      if (role === "paciente") {
+        if (!/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(doc)) {
+          alert("CPF inválido.");
+          return;
+        }
+      } else {
+        if (!uf) {
+          alert("Selecione a UF do registro.");
+          return;
+        }
+        if (esp.length < 3) {
+          alert("Informe uma especialidade válida.");
+          return;
+        }
+      }
+
+      const users = loadUsers();
+
+      if (users.some(u => 
+          (role === "paciente" && u.cpf === doc) || 
+          (role === "medico" && u.docprof === doc))) {
+        alert("Documento já cadastrado.");
+        return;
+      }
+
+      const newUser = {
+        id: "u" + Date.now(),
+        role,
+        name,
+        pass: hashPass(pass),
+        especialidade: role === "medico" ? esp : null,
+        cpf: role === "paciente" ? doc : null,
+        docprof: role === "medico" ? doc : null,
+        uf: role === "medico" ? uf : null,
+      };
+
+      users.push(newUser);
+      saveUsers(users);
+
+      alert("Cadastro realizado!");
+      window.location.href = "login.html";
+    });
+  </script>
+</body>
+</html>

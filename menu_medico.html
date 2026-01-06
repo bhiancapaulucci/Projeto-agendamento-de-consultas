@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Menu Médico — Saúde Fácil+</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #004d40, #00796b);
+      color: #004d40;
+      margin: 0;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <h1 class="brand">Saúde Fácil<span>+</span></h1>
+      <h2 style="text-align:center; margin-bottom:1.5rem;">Área do Médico</h2>
+
+      <div style="display:flex; flex-direction:column; gap:1rem;">
+        <button class="btn primary" onclick="window.location.href='consultas_medico.html'">
+          Consultas Agendadas
+        </button>
+
+        <button class="btn danger" onclick="logout()">
+          Sair
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Impede acesso ao menu sem login
+    const user = JSON.parse(localStorage.getItem("loggedUser"));
+    if (!user) window.location.href = "login.html";
+
+    function logout() {
+      localStorage.removeItem("loggedUser");
+      window.location.href = "login.html";
+    }
+  </script>
+</body>
+</html>
